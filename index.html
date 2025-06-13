@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Dobble Kids Generator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #7C3AED;
+      --secondary: #F472B6;
+      --accent: #F9BB24;
+      --shadow: 0 8px 32px rgba(124,58,237,0.1);
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Poppins', sans-serif;
+      background: #fff;
+      color: #1f2937;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      padding: 0;
+      overflow-x: hidden;
+      position: relative;
+    }
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      padding: 2rem;
+      background: #fff;
+      box-shadow: none;
+      border-radius: 0;
+      flex: 1;
+    }
+    h1 {
+      color: var(--primary);
+      font-size: 2.5rem;
+      text-align: center;
+      margin-bottom: 1rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+      user-select: none;
+    }
+    .upload-area {
+      border: 3px dashed var(--primary);
+      border-radius: 1rem;
+      padding: 2rem;
+      margin: 2rem 0;
+      background: rgba(244,114,182,0.05);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+    }
+    .upload-area:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(124,58,237,0.2);
+    }
+    .upload-label {
+      font-size: 1.2rem;
+      color: var(--primary);
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      display: block;
+      width: 100%;
+      user-select: none;
+    }
+    .upload-area input[type="file"] {
+      display: none;
+    }
+    #imagePreview {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+      gap: 1rem;
+      max-height: 400px;
+      overflow-y: auto;
+      padding: 1rem;
+      background: transparent;
+      border-radius: 0.5rem;
+    }
+    #imagePreview img {
+      width: 100%;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 0.5rem;
+      border: 2px solid var(--primary);
+      transition: transform 0.2s ease;
+      user-select: none;
+    }
+    #imagePreview img:hover {
+      transform: scale(1.05);
+    }
+    .btn {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+      color: white;
+      border: none;
+      padding: 1rem 2rem;
+      border-radius: 2rem;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: block;
+      margin: 2rem auto 0 auto;
+      width: fit-content;
+      transition: all 0.3s ease;
+      font-weight: 600;
+      box-shadow: 0 4px 16px rgba(124,58,237,0.15);
+      user-select: none;
+    }
+    .btn:disabled {
+      background: #ddd;
+      color: #aaa;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+    .btn:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 4px 24px rgba(124,58,237,0.25);
+    }
+    .progress-bar {
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+    .info-box {
+      background: rgba(251,191,36,0.15);
+      border-left: 4px solid var(--accent);
+      padding: 1rem;
+      border-radius: 0.5rem;
+      margin: 1rem 0;
+      font-size: 0.95rem;
+    }
+    .footer {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      font-size: 0.8rem;
+      color: #666;
+      background: rgba(255,255,255,0.8);
+      padding: 0.5rem 1rem;
+      border-radius: 1rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .footer a {
+      color: #666;
+      text-decoration: none;
+    }
+    .footer a:hover {
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🃏 Dobble Kids Generator 🃏</h1>
+    <div class="info-box" id="infoBox">
+      <span id="counterText"></span>
+    </div>
+    <label class="upload-area" id="uploadLabel" for="fileInput">
+      <span class="upload-label">🖼️ Bilder hierher ziehen<br>oder klicken zum Hochladen</span>
+      <input type="file" id="fileInput" multiple accept="image/*" aria-label="Bilder hochladen">
+    </label>
+    <div id="imagePreview" aria-live="polite" aria-atomic="true"></div>
+    <button class="btn" id="generateBtn" disabled aria-disabled="true">🎨 Karten generieren</button>
+    <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="progress-fill" id="progress"></div>
+    </div>
+  </div>
+  <div class="footer">
+    <a href="https://www.linkedin.com/in/seliem-attia" target="_blank">Erstellt von Seliem Attia</a>
+  </div>
+  <canvas id="hiddenCanvas" width="700" height="700" style="display:none;"></canvas>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    // Dobble-Karten mathematisch korrekt (projektive Ebene, Ordnung 5)
+    function generateDobbleCards() {
+      const cards = [];
+      const n = 5;
+      const totalSymbols = n * n + n + 1;
+
+      // 1. Alle Geraden y = a*x + b (mod 5)
+      for (let a = 0; a < n; a++) {
+        for (let b = 0; b < n; b++) {
+          const card = [];
+          for (let x = 0; x < n; x++) {
+            const y = (a * x + b) % n;
+            card.push(y * n + x + 1); // Symbol 1..25
+          }
+          card.push(n * n + a + 1); // Symbol 26..30
+          cards.push(card);
+        }
+      }
+
+      // 2. Alle vertikalen Geraden x = c (mod 5)
+      for (let c = 0; c < n; c++) {
+        const card = [];
+        for (let y = 0; y < n; y++) {
+          card.push(y * n + c + 1); // Symbol 1..25
+        }
+        card.push(n * n + n + 1); // Symbol 31
+        cards.push(card);
+      }
+
+      // 3. Die unendlich ferne Gerade: alle "unendlich fernen" Symbole
+      const card = [];
+      for (let a = 0; a < n; a++) {
+        card.push(n * n + a + 1); // Symbol 26..30
+      }
+      card.push(n * n + n + 1); // Symbol 31
+      cards.push(card);
+
+      return cards;
+    }
+
+    const dobbleCards = generateDobbleCards();
+    let images = [];
+    const fileInput = document.getElementById('fileInput');
+    const imagePreview = document.getElementById('imagePreview');
+    const generateBtn = document.getElementById('generateBtn');
+    const progressFill = document.getElementById('progress');
+    const infoBox = document.getElementById('infoBox');
+    const counterText = document.getElementById('counterText');
+    const uploadLabel = document.getElementById('uploadLabel');
+
+    function updateCounter(count) {
+      counterText.innerHTML = `<strong>${count} Bilder hochgeladen</strong><br>`;
+      if (count < 6) {
+        counterText.innerHTML += `<span style="color:#e53e3e;">31+ Bilder sind empfohlen, damit das Dobble Spiel hergestellt werden kann.</span>`;
+      } else if (count < 31) {
+        counterText.innerHTML += `<span style="color:#fbbf24;">Genug für ein Spiel, aber für optimale Ergebnisse 31+ Bilder hochladen!</span>`;
+      } else {
+        counterText.innerHTML += `<span style="color:#38a169;">Perfekt, das reicht für ein vollständiges Dobble-Spiel!</span>`;
+      }
+      generateBtn.disabled = count < 6;
+      generateBtn.setAttribute('aria-disabled', count < 6 ? 'true' : 'false');
+    }
+
+    function addImages(files) {
+      let newImages = [];
+      files.forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        const url = URL.createObjectURL(file);
+        newImages.push(url);
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = 'Hochgeladenes Bild';
+        imagePreview.appendChild(img);
+      });
+      images = images.concat(newImages);
+      updateCounter(images.length);
+    }
+
+    // Drag & Drop Funktionen
+    uploadLabel.addEventListener('dragover', e => {
+      e.preventDefault();
+      uploadLabel.style.borderColor = 'var(--accent)';
+      uploadLabel.style.boxShadow = '0 0 10px var(--accent)';
+    });
+
+    uploadLabel.addEventListener('dragleave', e => {
+      e.preventDefault();
+      uploadLabel.style.borderColor = 'var(--primary)';
+      uploadLabel.style.boxShadow = 'none';
+    });
+
+    uploadLabel.addEventListener('drop', e => {
+      e.preventDefault();
+      uploadLabel.style.borderColor = 'var(--primary)';
+      uploadLabel.style.boxShadow = 'none';
+      addImages(Array.from(e.dataTransfer.files));
+    });
+
+    fileInput.addEventListener('change', function(e) {
+      addImages(Array.from(e.target.files));
+      fileInput.value = '';
+    });
+
+    function loadImage(url) {
+      return new Promise((resolve, reject) => {
+        if (!url) {
+          reject('Ungültige URL');
+          return;
+        }
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => {
+          console.error('Fehler beim Laden:', url);
+          resolve(null);
+        };
+        img.src = url;
+      });
+    }
+
+    async function drawKarte(ctx, imgList, card) {
+      ctx.clearRect(0, 0, 700, 700);
+      ctx.save();
+      ctx.shadowColor = "#7c3aed33";
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(350, 350, 340, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 12;
+      ctx.stroke();
+
+      const placedSymbols = [];
+      for (let j = 0; j < 6; j++) {
+        const pos = generateRandomPosition(placedSymbols);
+        placedSymbols.push(pos);
+        const imgIdx = (card[j] - 1) % imgList.length;
+        try {
+          const img = await loadImage(imgList[imgIdx]);
+          if (img) {
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+            ctx.rotate(Math.random() * Math.PI * 2);
+            ctx.drawImage(img, -70, -70, 140, 140);
+            ctx.restore();
+          }
+        } catch (e) {
+          console.error('Fehler:', e);
+        }
+      }
+      return ctx;
+    }
+
+    generateBtn.addEventListener('click', async () => {
+      if (images.length < 6) {
+        alert('Bitte lade mindestens 6 Bilder hoch. Für ein vollständiges Dobble-Spiel werden 31+ Bilder empfohlen.');
+        return;
+      }
+      generateBtn.disabled = true;
+      generateBtn.setAttribute('aria-disabled', 'true');
+      progressFill.style.width = '0%';
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4"
+      });
+      const canvas = document.getElementById('hiddenCanvas');
+      const ctx = canvas.getContext('2d');
+      const cardSize = 700;
+
+      // Berechnung der maximalen Kartengröße auf DIN A4 (Karten berühren sich fast)
+      const pageWidth = 210; // mm
+      const pageHeight = 297; // mm
+      const margin = 10; // mm Abstand zum Rand
+      const spacing = 2; // mm Abstand zwischen den Karten
+      const cols = 2;
+      const rows = 3;
+      const cardDiameter = Math.min(
+        (pageWidth - 2 * margin - spacing) / cols,
+        (pageHeight - 2 * margin - 2 * spacing) / rows
+      );
+
+      // Positionen der Karten auf der Seite
+      const positions = [];
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          const x = margin + cardDiameter / 2 + col * (cardDiameter + spacing);
+          const y = margin + cardDiameter / 2 + row * (cardDiameter + spacing);
+          positions.push([x, y]);
+        }
+      }
+
+      // Überschrift für jede Seite (nicht mehr aufgerufen)
+      function addPageHeader(doc) {
+        doc.setFontSize(20);
+        doc.setTextColor("#7C3AED");
+        doc.text("Dobble Kids Generator 🃏", pageWidth / 2, 10, {align: "center"});
+      }
+
+      for (let i = 0; i < dobbleCards.length; i++) {
+        await drawKarte(ctx, images, dobbleCards[i]);
+        const dataUrl = canvas.toDataURL('image/png', 0.8);
+
+        if (i > 0 && i % 6 === 0) {
+          doc.addPage();
+        }
+
+        const idxOnPage = i % 6;
+        const [x, y] = positions[idxOnPage];
+        doc.addImage(
+          dataUrl,
+          'PNG',
+          x - cardDiameter/2,
+          y - cardDiameter/2,
+          cardDiameter,
+          cardDiameter
+        );
+
+        progressFill.style.width = `${Math.round(((i+1)/dobbleCards.length)*100)}%`;
+        await new Promise(res => setTimeout(res, 0));
+      }
+
+      doc.save('dobble-kids.pdf');
+      generateBtn.disabled = false;
+      generateBtn.removeAttribute('aria-disabled');
+      progressFill.style.width = '0%';
+    });
+
+    function generateRandomPosition(placedSymbols, maxAttempts = 100) {
+      const cardCenter = 350;
+      const symbolRadius = 70;
+      const maxDistance = 240;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.sqrt(Math.random()) * maxDistance;
+        const x = cardCenter + distance * Math.cos(angle);
+        const y = cardCenter + distance * Math.sin(angle);
+
+        const hasCollision = placedSymbols.some(pos => {
+          const dx = pos.x - x;
+          const dy = pos.y - y;
+          return Math.sqrt(dx*dx + dy*dy) < 2*symbolRadius;
+        });
+
+        if (!hasCollision) return {x, y};
+      }
+      return {x: cardCenter, y: cardCenter};
+    }
+
+    updateCounter(0);
+  </script>
+</body>
+</html>
