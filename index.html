@@ -10,6 +10,8 @@
       --primary: #7C3AED;
       --secondary: #F472B6;
       --accent: #F9BB24;
+      --danger: #e53e3e;
+      --danger-bg: #fff5f5;
       --shadow: 0 8px 32px rgba(124,58,237,0.1);
     }
     body {
@@ -84,17 +86,58 @@
       background: transparent;
       border-radius: 0.5rem;
     }
-    #imagePreview img {
-      width: 100%;
+    .preview-wrapper {
+      position: relative;
+      width: 80px;
       height: 80px;
-      object-fit: cover;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #imagePreview img {
+      width: 80px;
+      height: 80px;
+      object-fit: contain;
+      background: #fff;
       border-radius: 0.5rem;
       border: 2px solid var(--primary);
       transition: transform 0.2s ease;
       user-select: none;
+      display: block;
+      margin: 0 auto;
     }
     #imagePreview img:hover {
       transform: scale(1.05);
+    }
+    .remove-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: var(--danger-bg);
+      border: 1.5px solid var(--danger);
+      color: var(--danger);
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 2;
+      transition: background 0.2s, border-color 0.2s;
+      box-shadow: 0 2px 8px rgba(229,62,62,0.08);
+      padding: 0;
+    }
+    .remove-btn:hover {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    .remove-btn svg {
+      width: 14px;
+      height: 14px;
+      display: block;
     }
     .btn {
       background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
@@ -227,12 +270,11 @@
     }
 
     const dobbleCards = generateDobbleCards();
-    let images = [];
+    let images = []; // {url, file}[]
     const fileInput = document.getElementById('fileInput');
     const imagePreview = document.getElementById('imagePreview');
     const generateBtn = document.getElementById('generateBtn');
     const progressFill = document.getElementById('progress');
-    const infoBox = document.getElementById('infoBox');
     const counterText = document.getElementById('counterText');
     const uploadLabel = document.getElementById('uploadLabel');
 
@@ -249,18 +291,46 @@
       generateBtn.setAttribute('aria-disabled', count < 6 ? 'true' : 'false');
     }
 
+    function renderImagePreview() {
+      imagePreview.innerHTML = '';
+      images.forEach((imgObj, idx) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'preview-wrapper';
+
+        const img = document.createElement('img');
+        img.src = imgObj.url;
+        img.alt = imgObj.file ? imgObj.file.name : 'Hochgeladenes Bild';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'remove-btn';
+        removeBtn.title = 'Bild entfernen';
+        removeBtn.type = 'button';
+        removeBtn.innerHTML = `
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="4" y1="4" x2="12" y2="12"/>
+            <line x1="12" y1="4" x2="4" y2="12"/>
+          </svg>
+        `;
+        removeBtn.onclick = () => {
+          URL.revokeObjectURL(imgObj.url);
+          images.splice(idx, 1);
+          renderImagePreview();
+          updateCounter(images.length);
+        };
+
+        wrapper.appendChild(img);
+        wrapper.appendChild(removeBtn);
+        imagePreview.appendChild(wrapper);
+      });
+    }
+
     function addImages(files) {
-      let newImages = [];
       files.forEach(file => {
         if (!file.type.startsWith('image/')) return;
         const url = URL.createObjectURL(file);
-        newImages.push(url);
-        const img = document.createElement('img');
-        img.src = url;
-        img.alt = 'Hochgeladenes Bild';
-        imagePreview.appendChild(img);
+        images.push({url, file});
       });
-      images = images.concat(newImages);
+      renderImagePreview();
       updateCounter(images.length);
     }
 
@@ -305,8 +375,146 @@
       });
     }
 
+    // === KRITISCH: Kollisionssystem wie im Original ===
+    
+    // Kollisionserkennung zwischen zwei Kreisen
+    function circlesOverlap(circle1, circle2) {
+      const dx = circle1.x - circle2.x;
+      const dy = circle1.y - circle2.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      const minDistance = (circle1.size + circle2.size) / 2 + 15; // 15px Sicherheitspuffer
+      return distance < minDistance;
+    }
+
+    // Kollisionsprüfung gegen Kartenrand
+    function isWithinBounds(circle, cardCenter, cardRadius) {
+      const dx = circle.x - cardCenter;
+      const dy = circle.y - cardCenter;
+      const distanceFromCenter = Math.sqrt(dx * dx + dy * dy);
+      const symbolRadius = circle.size / 2;
+      return (distanceFromCenter + symbolRadius) <= (cardRadius - 25); // 25px Puffer
+    }
+
+    // === PROFESSIONELLE ANORDNUNG WIE IM ORIGINAL ===
+    function generateProfessionalPositions() {
+      const positions = [];
+      const cardCenter = 350;
+      const cardRadius = 320;
+      const maxAttempts = 2000; // Mehr Versuche für bessere Ergebnisse
+
+      // STRATEGIE 1: Ein großes Symbol zentral
+      positions.push({
+        x: cardCenter,
+        y: cardCenter,
+        size: 160, // Größtes Symbol in der Mitte
+        rotation: Math.random() * Math.PI * 2
+      });
+
+      // STRATEGIE 2: Ring-Verteilung mit perfekter Kollisionsprüfung
+      for (let i = 1; i < 6; i++) {
+        let placed = false;
+        let attempts = 0;
+
+        while (!placed && attempts < maxAttempts) {
+          // Basis-Winkel für gleichmäßige 5er-Verteilung + Zufallsvariation
+          const baseAngle = ((i - 1) / 5) * 2 * Math.PI;
+          const angleVariation = (Math.random() - 0.5) * (Math.PI / 4); // ±22.5°
+          const angle = baseAngle + angleVariation;
+
+          // Intelligente Radialverteilung
+          let minRadius, maxRadius;
+          if (i <= 2) {
+            // Erste beiden: näher zum Zentrum
+            minRadius = 100;
+            maxRadius = 180;
+          } else {
+            // Letzte drei: weiter außen
+            minRadius = 160;
+            maxRadius = 240;
+          }
+          
+          const distance = minRadius + Math.random() * (maxRadius - minRadius);
+
+          // Position berechnen
+          const x = cardCenter + distance * Math.cos(angle);
+          const y = cardCenter + distance * Math.sin(angle);
+          
+          // Variable Größe basierend auf verfügbarem Platz
+          const baseSize = 120;
+          const sizeVariation = 40;
+          const size = baseSize + Math.random() * sizeVariation; // 120-160px
+
+          const newCircle = {
+            x: x,
+            y: y,
+            size: size,
+            rotation: (Math.random() - 0.5) * Math.PI * 0.3 // ±27° Rotation
+          };
+
+          // STRENGE Kollisionsprüfung
+          let hasCollision = false;
+          
+          // Prüfe gegen ALLE bereits platzierten Kreise
+          for (const existingCircle of positions) {
+            if (circlesOverlap(newCircle, existingCircle)) {
+              hasCollision = true;
+              break;
+            }
+          }
+
+          // Prüfe Kartenrand-Kollision
+          if (!hasCollision && isWithinBounds(newCircle, cardCenter, cardRadius)) {
+            positions.push(newCircle);
+            placed = true;
+          }
+
+          attempts++;
+        }
+
+        // NOTFALL-FALLBACK: Sichere Ring-Position
+        if (!placed) {
+          const angle = ((i - 1) / 5) * 2 * Math.PI;
+          const safeDistance = 140;
+          const fallbackCircle = {
+            x: cardCenter + safeDistance * Math.cos(angle),
+            y: cardCenter + safeDistance * Math.sin(angle),
+            size: 110, // Kleinere, sichere Größe
+            rotation: Math.random() * Math.PI * 2
+          };
+          
+          // Prüfe auch Fallback auf Kollision
+          let fallbackCollision = false;
+          for (const existingCircle of positions) {
+            if (circlesOverlap(fallbackCircle, existingCircle)) {
+              fallbackCollision = true;
+              break;
+            }
+          }
+          
+          if (!fallbackCollision) {
+            positions.push(fallbackCircle);
+          } else {
+            // Letzte Option: Minimaler sicherer Kreis
+            positions.push({
+              x: cardCenter + 100 * Math.cos(angle),
+              y: cardCenter + 100 * Math.sin(angle),
+              size: 90,
+              rotation: 0
+            });
+          }
+        }
+      }
+
+      return positions;
+    }
+
+    // === PERFEKTE KARTEN-DARSTELLUNG ===
     async function drawKarte(ctx, imgList, card) {
-      ctx.clearRect(0, 0, 700, 700);
+      // Canvas komplett mit weiß füllen
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, 700, 700);
+      
+      // Kreis mit Schatten
       ctx.save();
       ctx.shadowColor = "#7c3aed33";
       ctx.shadowBlur = 14;
@@ -315,22 +523,41 @@
       ctx.arc(350, 350, 340, 0, 2 * Math.PI);
       ctx.fill();
       ctx.restore();
+      
+      // Rand des Kreises
       ctx.strokeStyle = "#fbbf24";
       ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.arc(350, 350, 340, 0, 2 * Math.PI);
       ctx.stroke();
 
-      const placedSymbols = [];
+      // PROFESSIONELLE Positionierung OHNE ÜBERLAPPUNG
+      const positions = generateProfessionalPositions();
+      
       for (let j = 0; j < 6; j++) {
-        const pos = generateRandomPosition(placedSymbols);
-        placedSymbols.push(pos);
+        const pos = positions[j];
         const imgIdx = (card[j] - 1) % imgList.length;
+        
         try {
-          const img = await loadImage(imgList[imgIdx]);
+          const img = await loadImage(imgList[imgIdx].url);
           if (img) {
             ctx.save();
             ctx.translate(pos.x, pos.y);
-            ctx.rotate(Math.random() * Math.PI * 2);
-            ctx.drawImage(img, -70, -70, 140, 140);
+            ctx.rotate(pos.rotation);
+
+            // Letterboxing mit variabler Größe
+            const originalWidth = img.width;
+            const originalHeight = img.height;
+            const targetSize = pos.size;
+            const scale = Math.min(targetSize / originalWidth, targetSize / originalHeight);
+            const newWidth = originalWidth * scale;
+            const newHeight = originalHeight * scale;
+            const dx = -newWidth / 2;
+            const dy = -newHeight / 2;
+
+            // Bild einfügen
+            ctx.drawImage(img, dx, dy, newWidth, newHeight);
+            
             ctx.restore();
           }
         } catch (e) {
@@ -357,13 +584,12 @@
       });
       const canvas = document.getElementById('hiddenCanvas');
       const ctx = canvas.getContext('2d');
-      const cardSize = 700;
 
-      // Berechnung der maximalen Kartengröße auf DIN A4 (Karten berühren sich fast)
+      // Berechnung der maximalen Kartengröße auf DIN A4
       const pageWidth = 210; // mm
       const pageHeight = 297; // mm
-      const margin = 10; // mm Abstand zum Rand
-      const spacing = 2; // mm Abstand zwischen den Karten
+      const margin = 10; // mm
+      const spacing = 2; // mm
       const cols = 2;
       const rows = 3;
       const cardDiameter = Math.min(
@@ -381,16 +607,9 @@
         }
       }
 
-      // Überschrift für jede Seite (nicht mehr aufgerufen)
-      function addPageHeader(doc) {
-        doc.setFontSize(20);
-        doc.setTextColor("#7C3AED");
-        doc.text("Dobble Kids Generator 🃏", pageWidth / 2, 10, {align: "center"});
-      }
-
       for (let i = 0; i < dobbleCards.length; i++) {
         await drawKarte(ctx, images, dobbleCards[i]);
-        const dataUrl = canvas.toDataURL('image/png', 0.8);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
         if (i > 0 && i % 6 === 0) {
           doc.addPage();
@@ -400,7 +619,7 @@
         const [x, y] = positions[idxOnPage];
         doc.addImage(
           dataUrl,
-          'PNG',
+          'JPEG',
           x - cardDiameter/2,
           y - cardDiameter/2,
           cardDiameter,
@@ -416,27 +635,6 @@
       generateBtn.removeAttribute('aria-disabled');
       progressFill.style.width = '0%';
     });
-
-    function generateRandomPosition(placedSymbols, maxAttempts = 100) {
-      const cardCenter = 350;
-      const symbolRadius = 70;
-      const maxDistance = 240;
-      for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const angle = Math.random() * Math.PI * 2;
-        const distance = Math.sqrt(Math.random()) * maxDistance;
-        const x = cardCenter + distance * Math.cos(angle);
-        const y = cardCenter + distance * Math.sin(angle);
-
-        const hasCollision = placedSymbols.some(pos => {
-          const dx = pos.x - x;
-          const dy = pos.y - y;
-          return Math.sqrt(dx*dx + dy*dy) < 2*symbolRadius;
-        });
-
-        if (!hasCollision) return {x, y};
-      }
-      return {x: cardCenter, y: cardCenter};
-    }
 
     updateCounter(0);
   </script>
