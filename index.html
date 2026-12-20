@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <title>Dobble Kids Generator</title>
+  <title>Symbol Match Generator</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
   <style>
@@ -209,7 +209,7 @@
 </head>
 <body>
   <div class="container">
-    <h1>🃏 Dobble Kids Generator 🃏</h1>
+    <h1>🃏 Symbol Match Generator 🃏</h1>
     <div class="info-box" id="infoBox">
       <span id="counterText"></span>
     </div>
@@ -229,8 +229,8 @@
   <canvas id="hiddenCanvas" width="700" height="700" style="display:none;"></canvas>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script>
-    // Dobble-Karten mathematisch korrekt (projektive Ebene, Ordnung 5)
-    function generateDobbleCards() {
+    // Karten mathematisch korrekt (projektive Ebene, Ordnung 5)
+    function generateCards() {
       const cards = [];
       const n = 5;
       const totalSymbols = n * n + n + 1;
@@ -269,7 +269,7 @@
       return cards;
     }
 
-    const dobbleCards = generateDobbleCards();
+    const cards31 = generateCards();
     let images = []; // {url, file}[]
     const fileInput = document.getElementById('fileInput');
     const imagePreview = document.getElementById('imagePreview');
@@ -281,11 +281,11 @@
     function updateCounter(count) {
       counterText.innerHTML = `<strong>${count} Bilder hochgeladen</strong><br>`;
       if (count < 6) {
-        counterText.innerHTML += `<span style="color:#e53e3e;">31+ Bilder sind empfohlen, damit das Dobble Spiel hergestellt werden kann.</span>`;
+        counterText.innerHTML += `<span style="color:#e53e3e;">31+ Bilder sind empfohlen, damit das Spiel hergestellt werden kann.</span>`;
       } else if (count < 31) {
         counterText.innerHTML += `<span style="color:#fbbf24;">Genug für ein Spiel, aber für optimale Ergebnisse 31+ Bilder hochladen!</span>`;
       } else {
-        counterText.innerHTML += `<span style="color:#38a169;">Perfekt, das reicht für ein vollständiges Dobble-Spiel!</span>`;
+        counterText.innerHTML += `<span style="color:#38a169;">Perfekt, das reicht für ein vollständiges Spiel!</span>`;
       }
       generateBtn.disabled = count < 6;
       generateBtn.setAttribute('aria-disabled', count < 6 ? 'true' : 'false');
@@ -569,7 +569,7 @@
 
     generateBtn.addEventListener('click', async () => {
       if (images.length < 6) {
-        alert('Bitte lade mindestens 6 Bilder hoch. Für ein vollständiges Dobble-Spiel werden 31+ Bilder empfohlen.');
+        alert('Bitte lade mindestens 6 Bilder hoch. Für ein vollständiges Spiel werden 31+ Bilder empfohlen.');
         return;
       }
       generateBtn.disabled = true;
@@ -607,8 +607,8 @@
         }
       }
 
-      for (let i = 0; i < dobbleCards.length; i++) {
-        await drawKarte(ctx, images, dobbleCards[i]);
+      for (let i = 0; i < cards31.length; i++) {
+        await drawKarte(ctx, images, cards31[i]);
         const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
         if (i > 0 && i % 6 === 0) {
@@ -626,11 +626,11 @@
           cardDiameter
         );
 
-        progressFill.style.width = `${Math.round(((i+1)/dobbleCards.length)*100)}%`;
+        progressFill.style.width = `${Math.round(((i+1)/cards31.length)*100)}%`;
         await new Promise(res => setTimeout(res, 0));
       }
 
-      doc.save('dobble-kids.pdf');
+      doc.save('symbol-match-karten.pdf');
       generateBtn.disabled = false;
       generateBtn.removeAttribute('aria-disabled');
       progressFill.style.width = '0%';
